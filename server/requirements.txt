@@ -1,0 +1,8 @@
+fastapi>=0.115.0,<0.145.0
+uvicorn[standard]>=0.30.0
+firebase-admin>=6.5.0
+python-dotenv>=1.0.1
+flet==1.0.1
+flet-web==1.0.1
+flet-geolocator==1.0.1
+flet-map==1.0.1

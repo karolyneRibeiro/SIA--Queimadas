@@ -1,0 +1,77 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // O app só pode escrever o próprio registro; leitura fica no Admin SDK.
+    match /prototype_devices/{deviceUid} {
+      function ownInstallation() {
+        return request.auth != null
+          && request.auth.uid == deviceUid
+          && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      }
+
+      function validRegistration() {
+        return request.resource.data.keys().hasAll(['fcmToken', 'platform', 'model', 'lastSeen'])
+          && request.resource.data.keys().hasOnly(['fcmToken', 'platform', 'model', 'manufacturer', 'lastSeen', 'versionName', 'versionCode', 'lastLocation', 'autoAlertsOptIn'])
+          && request.resource.data.fcmToken is string
+          && request.resource.data.fcmToken.size() > 0
+          && request.resource.data.fcmToken.size() <= 4096
+          && request.resource.data.platform == 'android'
+          && request.resource.data.model is string
+          && request.resource.data.model.size() <= 80
+          && request.resource.data.get('manufacturer', '') is string
+          && request.resource.data.get('manufacturer', '').size() <= 80
+          && request.resource.data.get('versionName', '') is string
+          && request.resource.data.get('versionName', '').size() <= 40
+          && request.resource.data.get('versionCode', 0) is int
+          && request.resource.data.get('versionCode', 0) >= 0
+          && request.resource.data.get('versionCode', 0) <= 2100000000
+          && request.resource.data.get('autoAlertsOptIn', false) is bool
+          && validLocation()
+          && request.resource.data.lastSeen == request.time;
+      }
+
+      function validLocation() {
+        let location = request.resource.data.get('lastLocation', null);
+        return location == null || (
+          location is map
+          && location.keys().hasAll(['latitude', 'longitude', 'accuracyMeters', 'capturedAtMs'])
+          && location.keys().hasOnly(['latitude', 'longitude', 'accuracyMeters', 'capturedAtMs'])
+          && location.latitude is number && location.latitude >= -90 && location.latitude <= 90
+          && location.longitude is number && location.longitude >= -180 && location.longitude <= 180
+          && location.accuracyMeters is number && location.accuracyMeters >= 0 && location.accuracyMeters <= 1000000
+          && location.capturedAtMs is number && location.capturedAtMs > 0
+        );
+      }
+
+      allow create, update: if ownInstallation() && validRegistration();
+      allow read, delete: if false;
+    }
+
+    // A instalação informa o recebimento ou o toque em OK. O servidor confere
+    // o UID contra o destinatário que consta no seu histórico local.
+    match /alert_receipts/{receiptId} {
+      function validReceipt() {
+        return request.auth != null
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+          && receiptId.matches('^[0-9a-f]{32}$')
+          && request.resource.data.keys().hasAll(['uid', 'status', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'status', 'updatedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status in ['received', 'acknowledged']
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      allow create: if validReceipt();
+      allow update: if validReceipt()
+        && resource.data.uid == request.auth.uid
+        && (resource.data.status == 'received'
+          || request.resource.data.status == 'acknowledged');
+      allow read, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

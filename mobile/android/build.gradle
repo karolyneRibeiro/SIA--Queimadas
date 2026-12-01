@@ -1,0 +1,29 @@
+// Firebase Auth 25.x in BoM 35.0.2 requires Kotlin metadata 2.4; RN 0.88 uses Kotlin 2.2.
+// Keep the Firebase SDKs on the compatible BoM until the toolchain is upgraded together.
+project.ext {
+    set('react-native', [versions: [firebase: [bom: "34.19.0"]]])
+}
+
+buildscript {
+    ext {
+        buildToolsVersion = "36.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 35
+        targetSdkVersion = 35
+        ndkVersion = "27.1.12297006"
+        kotlinVersion = "2.2.0"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        classpath("com.google.gms:google-services:4.4.2")
+        classpath("com.google.firebase:firebase-appdistribution-gradle:5.3.1")
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"

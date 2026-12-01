@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "207056067668",
+    "project_id": "monitoramento-de-queimad-58fc5",
+    "storage_bucket": "monitoramento-de-queimad-58fc5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:207056067668:android:2c877c44aacc439ea561c1",
+        "android_client_info": {
+          "package_name": "br.com.projetoa3.siaqueimadas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyACv3BKhyVBbziKN-VsWIS8uPiQ0nFVbNQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,34 @@
+# Python virtual environments and cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+/.cxx/
+/mobile/android/buildlog.txt
+*.log
+hs_err_pid*
+replay_pid*
+/mobile/android/.gradle/
+/mobile/android/.kotlin/
+/mobile/.bundle/
+/.vscode/settings.json
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+
+# Firebase Admin SDK service-account credentials
+/server/serviceAccountKey.json
+/server/*service-account*.json
+/server/*firebase-adminsdk*.json
+
+# Local prototype registry (contains device FCM tokens)
+/server/prototype_devices.json
+/server/.prototype_devices-*.tmp
+
+# Histórico local de alertas enviados
+/server/alert_history.sqlite3*
+
+# Última consulta local do monitoramento
+/server/monitoring.sqlite3*

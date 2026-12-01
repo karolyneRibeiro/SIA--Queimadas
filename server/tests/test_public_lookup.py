@@ -1,0 +1,42 @@
+import io
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+from app.fire_data import FireDetection
+from app.public_lookup import SearchPlace, distance_km, nearby_detections, search_brazilian_places
+
+
+class PublicLookupTests(unittest.TestCase):
+    def test_search_returns_brazilian_places_and_rejects_short_query(self):
+        response = io.BytesIO(b'{"results": ['
+                              b'{"name":"Brasilia","admin1":"Distrito Federal",'
+                              b'"country_code":"BR","latitude":-15.8,"longitude":-47.9},'
+                              b'{"name":"Other","country_code":"US",'
+                              b'"latitude":40,"longitude":-74}]}')
+        with patch("app.public_lookup.urlopen", return_value=response) as request:
+            places = search_brazilian_places(" Brasília ")
+        self.assertEqual(places, (SearchPlace("Brasilia, Distrito Federal", -15.8, -47.9),))
+        self.assertIn("countryCode=BR", request.call_args.args[0])
+        with self.assertRaisesRegex(ValueError, "pelo menos 2"):
+            search_brazilian_places("A")
+
+    def test_nearby_uses_all_detections_and_filters_distance_and_time(self):
+        now = datetime(2026, 11, 25, 12, tzinfo=timezone.utc)
+        place = SearchPlace("Centro", -15.8, -47.9)
+        detections = (
+            FireDetection(now - timedelta(hours=1), "Centro-Oeste", "DF", "A", -15.81, -47.9),
+            FireDetection(now - timedelta(hours=3), "Centro-Oeste", "DF", "B", -15.8, -47.9),
+            FireDetection(now - timedelta(hours=25), "Centro-Oeste", "DF", "C", -15.8, -47.9),
+            FireDetection(now - timedelta(hours=1), "Norte", "PA", "D", -1.0, -48.0),
+            FireDetection(now - timedelta(hours=1), "Centro-Oeste", "DF", "E", None, None),
+        )
+        found = nearby_detections(detections, place, 10, 24, now)
+        self.assertEqual([item.detection.satellite for item in found], ["B", "A"])
+        self.assertAlmostEqual(found[0].distance_km, 0.0)
+        self.assertGreater(distance_km(-15.8, -47.9, -15.81, -47.9), 1)
+        self.assertEqual(len(nearby_detections(detections, place, 10, 168, now)), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
