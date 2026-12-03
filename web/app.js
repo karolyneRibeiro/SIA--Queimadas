@@ -225,10 +225,10 @@
       const data = await response.json();
       if (seq !== nearbySeq) return;
       if (!response.ok) throw new Error("Consulta indisponível.");
-      const period = data.periodo_h === 24 ? "24 horas" : "7 dias";
+      const period = data.periodo_h === 24 ? "nas 24 horas" : "nos 7 dias";
       const stale = data.estado === "desatualizado" ? " Dados da última coleta válida, possivelmente desatualizados." : "";
       const distance = data.mais_proximo_km == null ? "" : ` Mais próxima: ${Number(data.mais_proximo_km).toLocaleString("pt-BR")} km.`;
-      $("place-status").textContent = `${numberLabel(data.total)} ${data.total === 1 ? "detecção" : "detecções"} em até ${data.raio_km} km de ${selectedPlace.nome}, nas ${period} anteriores à coleta de ${dateLabel(data.referencia_utc)}.${stale}${distance}${data.total ? "" : " Não encontrar detecções não comprova ausência de fogo."}`;
+      $("place-status").textContent = `${numberLabel(data.total)} ${data.total === 1 ? "detecção" : "detecções"} em até ${data.raio_km} km de ${selectedPlace.nome}, ${period} anteriores à coleta de ${dateLabel(data.referencia_utc)}.${stale}${distance}${data.total ? "" : " Não encontrar detecções não comprova ausência de fogo."}`;
       for (const detection of data.deteccoes) {
         const row = document.createElement("li");
         row.textContent = `${Number(detection.distancia_km).toLocaleString("pt-BR")} km · ${detection.estado} · ${dateLabel(detection.detectado_em_utc)} · ${detection.satelite || "Satélite não informado"}`;
