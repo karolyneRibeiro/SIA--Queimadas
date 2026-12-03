@@ -1,1 +1,42 @@
 :root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff2e8;background:#100b0a}*{box-sizing:border-box}body{margin:0;min-height:100vh}.backdrop{position:fixed;inset:0;background:linear-gradient(90deg,rgba(14,9,9,.89),rgba(22,11,9,.55)),url('./wildfire-web.png') center/cover no-repeat;z-index:-1}.shell{max-width:1260px;margin:auto;padding:24px 22px 40px}.card{background:rgba(30,20,18,.75);border:1px solid rgba(255,204,169,.2);border-radius:18px;box-shadow:0 12px 38px rgba(0,0,0,.22);backdrop-filter:blur(10px)}.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px}.brand{display:flex;align-items:center;gap:12px;letter-spacing:.08em}.brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#f47735;color:#20110d;font-size:25px}.brand strong{display:block;font-size:15px}.brand small,.top-label{color:#f5cab0;font-size:12px}.brand small{display:block;margin-top:3px;letter-spacing:0}.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-top:24px;padding:30px 32px}.eyebrow{font-size:11px;color:#ffae78;letter-spacing:.16em;font-weight:700;margin:0 0 10px}h1,h2,p{margin-top:0}h1{font-size:clamp(27px,4vw,43px);line-height:1.12;max-width:800px;margin-bottom:12px}.intro{max-width:780px;color:#f1dcd0;line-height:1.55;margin:0}button,select{font:inherit}button{border:0;border-radius:11px;background:#f47735;color:#20110d;font-weight:700;padding:12px 18px;cursor:pointer;white-space:nowrap}button:hover{background:#ff9b5f}button:disabled{opacity:.6;cursor:wait}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}.source{padding:20px;min-height:174px}.source-title{display:flex;align-items:center;gap:9px}.source h2,.map-head h2{font-size:17px;margin:0}.source strong{display:block;font-size:32px;margin:15px 0 4px}.source p{font-size:14px;color:#ffe1cd;margin:0 0 8px}.source small{color:#f2cdb9;font-size:12px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.dot.inpe{background:#ff883f}.dot.nasa{background:#6cb7ff}.info strong{font-size:21px}.map-card{margin-top:18px;overflow:hidden}.map-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 22px}.map-tools{display:flex;align-items:center;gap:10px;color:#f1d4c1;font-size:13px}select{background:#2b211e;color:#fff2e8;border:1px solid #aa7962;border-radius:8px;padding:8px 10px}#map{height:min(58vh,590px);min-height:360px;background:#241d1a}.map-footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:13px 20px;color:#f1d4c1;font-size:12px}.map-footer span{display:flex;align-items:center;gap:6px}#map-note{margin-left:auto}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#30211d;color:#fff2e8}.leaflet-control-attribution{font-size:10px}footer{font-size:12px;color:#e8c6b3;text-align:center;padding:22px 4px}@media(max-width:850px){.summary{grid-template-columns:1fr 1fr}.info{grid-column:1/-1}.top-label{display:none}}@media(max-width:600px){.shell{padding:12px 10px 28px}.topbar{padding:12px 14px}.hero{display:block;padding:22px 18px}.hero button{margin-top:18px;width:100%}.summary{grid-template-columns:1fr;gap:10px;margin-top:10px}.source{min-height:auto;padding:17px}.source strong{font-size:27px;margin:10px 0 3px}.info{grid-column:auto}.map-card{margin-top:10px}.map-head{align-items:start;padding:17px;flex-direction:column}.map-tools{width:100%;justify-content:space-between}#map{height:55vh;min-height:340px}.map-footer{gap:10px}#map-note{margin-left:0;width:100%}}
+
+.scope-note{font-size:13px;color:#ffd7bb;margin:14px 0 0;line-height:1.5}
+.source small{display:block;font-size:13px;line-height:1.45}
+.source .latest-time{margin-top:5px}
+.regional,.place-card,.method{margin-top:18px;padding:22px}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:14px}
+.section-head h2{font-size:21px;margin:0}
+.section-head h3{font-size:17px;margin:0}
+.field{display:flex;flex-direction:column;gap:7px;min-width:140px}
+.field label{font-size:13px;color:#f1d4c1}
+input{font:inherit;color:#fff2e8;background:#2b211e;border:1px solid #aa7962;border-radius:8px;padding:10px 12px;min-height:44px}
+input::placeholder{color:#c9a994}
+.field select,.map-tools select{min-height:44px}
+.place-form,.place-options{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.place-form{margin-bottom:12px}
+.place-form button{min-height:44px}
+.place-query{flex:1;min-width:220px}
+.place-options{margin-bottom:14px}
+[hidden]{display:none!important}
+#place-status,#regional-total{color:#ffe1cd;font-size:14px;line-height:1.55}
+.helper{font-size:13px;color:#f2cdb9;margin:10px 0 0;line-height:1.5}
+.regional-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.regional-list li{display:grid;grid-template-columns:120px minmax(40px,1fr) 80px;gap:12px;align-items:center;font-size:14px}
+.regional-list strong{text-align:right}
+.region-bar{height:9px;background:#4c342b;border-radius:20px;overflow:hidden}
+.region-bar i{display:block;height:100%;background:#ff883f;border-radius:20px}
+.results-list{margin:0;padding-left:24px;color:#f3d8c7;font-size:13px;line-height:1.5}
+.results-list li{padding:7px 0;border-top:1px solid rgba(255,204,169,.13)}
+.results-list li:first-child{border-top:0}
+.sample-list{padding:18px 22px;border-top:1px solid rgba(255,204,169,.2)}
+.sample-list .section-head{align-items:center}
+#sample-count,#sample-page{color:#f2cdb9;font-size:13px}
+#sample-points li{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#sample-points button,.pager button{padding:8px 12px;min-height:40px;font-size:12px}
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+.method summary{cursor:pointer;font-weight:700;font-size:16px}
+.method p{margin:14px 0 0;color:#f3d8c7;font-size:14px;line-height:1.55}
+.method a{color:#ffb17d}
+button:focus-visible,select:focus-visible,input:focus-visible,.method summary:focus-visible{outline:3px solid #fff2e8;outline-offset:3px}
+.leaflet-control-attribution{font-size:12px}
+@media(max-width:600px){.regional,.place-card,.method{margin-top:10px;padding:17px}.section-head{align-items:start;flex-direction:column}.place-form button,.place-query{width:100%}.place-options .field{flex:1;min-width:125px}.regional-list li{grid-template-columns:95px minmax(30px,1fr) 65px;gap:8px}.sample-list{padding:17px}.sample-list .section-head{gap:6px}#sample-points li{align-items:start;flex-direction:column;gap:6px}.pager{gap:8px}}

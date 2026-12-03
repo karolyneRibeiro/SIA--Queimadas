@@ -24,21 +24,39 @@
         <p class="eyebrow">MONITORAMENTO AMBIENTAL</p>
         <h1 id="title">Focos de calor detectados por satélite</h1>
         <p class="intro">Acompanhe observações recentes do INPE e da NASA FIRMS. Uma detecção por satélite não confirma um incêndio em campo.</p>
+        <p class="scope-note">Protótipo acadêmico informativo; não substitui alertas ou orientações dos órgãos oficiais.</p>
       </div>
       <button id="refresh" type="button">Atualizar dados</button>
     </section>
 
     <section class="summary" aria-label="Resumo das fontes">
-      <article class="card source"><div class="source-title"><span class="dot inpe"></span><h2>INPE</h2></div><strong id="inpe-count">—</strong><p id="inpe-status">Aguardando dados…</p><small id="inpe-time">Brasil · últimas 24 horas</small></article>
-      <article class="card source"><div class="source-title"><span class="dot nasa"></span><h2>NASA VIIRS</h2></div><strong id="nasa-count">—</strong><p id="nasa-status">Aguardando dados…</p><small id="nasa-time">América do Sul · últimas 24 horas</small></article>
+      <article class="card source"><div class="source-title"><span class="dot inpe"></span><h2>INPE</h2></div><strong id="inpe-count">—</strong><p id="inpe-status">Aguardando dados…</p><small id="inpe-time">Brasil · últimas 24 horas</small><small id="inpe-latest" class="latest-time">Última detecção: —</small></article>
+      <article class="card source"><div class="source-title"><span class="dot nasa"></span><h2>NASA VIIRS</h2></div><strong id="nasa-count">—</strong><p id="nasa-status">Aguardando dados…</p><small id="nasa-time">América do Sul · últimas 24 horas</small><small id="nasa-latest" class="latest-time">Última detecção: —</small></article>
       <article class="card source info"><h2>Estado da consulta</h2><strong id="overall-status">Carregando</strong><p id="overall-detail" role="status" aria-live="polite">Buscando a primeira atualização. Isso pode levar alguns segundos.</p><small id="last-check">Ainda não consultado</small></article>
+    </section>
+
+    <section class="regional card" aria-labelledby="regional-title">
+      <div class="section-head"><div><p class="eyebrow">CONTEXTO BRASILEIRO</p><h2 id="regional-title">Detecções do INPE por região</h2></div><div class="field"><label for="regional-period">Período</label><select id="regional-period"><option value="24">Últimas 24 h</option><option value="168">Últimos 7 dias</option></select></div></div>
+      <p id="regional-total">Aguardando dados do INPE.</p>
+      <ol id="regional-list" class="regional-list" aria-label="Contagens de detecções por região"></ol>
+    </section>
+
+    <section class="place-card card" aria-labelledby="place-title">
+      <div class="section-head"><div><p class="eyebrow">CONSULTA DE LOCAL</p><h2 id="place-title">Buscar perto de uma cidade ou CEP</h2></div></div>
+      <form id="place-form" class="place-form"><div class="field place-query"><label for="place-query">Cidade ou CEP no Brasil</label><input id="place-query" name="q" type="search" minlength="2" maxlength="80" required placeholder="Ex.: Brasília ou 70040-010"></div><button id="place-search" type="submit">Buscar local</button></form>
+      <div class="place-options"><div class="field" id="place-match-field" hidden><label for="place-match">Local encontrado</label><select id="place-match"></select></div><div class="field"><label for="place-radius">Distância</label><select id="place-radius"><option value="10">Até 10 km</option><option value="25" selected>Até 25 km</option><option value="50">Até 50 km</option></select></div><div class="field"><label for="place-period">Período</label><select id="place-period"><option value="24">Últimas 24 h</option><option value="168">Últimos 7 dias</option></select></div></div>
+      <p id="place-status" role="status" aria-live="polite">Busque um local para consultar detecções no catálogo completo do INPE.</p>
+      <ol id="place-results" class="results-list" aria-label="Detecções próximas"></ol>
+      <p class="helper">Distâncias em linha reta a partir do centro da cidade; CEP usa o centro da cidade, não o endereço. Não encontrar detecções não comprova ausência de fogo. A busca envia a cidade ou o CEP à API e aos serviços de localização; não solicita sua posição GPS.</p>
     </section>
 
     <section class="map-card card" aria-labelledby="map-title">
       <div class="map-head"><div><p class="eyebrow">MAPA DE OBSERVAÇÕES</p><h2 id="map-title">Distribuição dos focos</h2></div><div class="map-tools"><label for="source-filter">Fonte</label><select id="source-filter"><option value="all">Todas</option><option value="inpe">INPE</option><option value="nasa_viirs">NASA VIIRS</option></select></div></div>
-      <div id="map" role="img" aria-label="Mapa com focos de calor detectados por satélite"></div>
+      <div id="map" role="region" aria-label="Mapa interativo com amostras de focos de calor"></div>
       <div class="map-footer"><span><i class="dot inpe"></i> INPE</span><span><i class="dot nasa"></i> NASA VIIRS</span><span id="map-note">Os marcadores são amostras; consulte os totais por fonte acima.</span></div>
+      <div class="sample-list"><div class="section-head"><h3>Amostra do mapa em texto</h3><span id="sample-count">Aguardando dados.</span></div><ol id="sample-points" class="results-list"></ol><div class="pager"><button id="sample-prev" type="button" disabled>Anterior</button><span id="sample-page">Página 0 de 0</span><button id="sample-next" type="button" disabled>Próxima</button></div></div>
     </section>
+    <details class="method card"><summary>Como interpretar estes dados</summary><p>Os números são detecções de satélite, não quantidade de incêndios nem medida de área queimada. INPE cobre o Brasil; NASA VIIRS, a América do Sul. As fontes podem registrar o mesmo evento e não devem ser somadas. “Coleta recente” indica quando a API obteve os dados; a última detecção pode ser anterior. O mapa exibe apenas uma amostra, enquanto os totais e a busca usam o catálogo completo da fonte indicada.</p><p>Fontes: <a href="https://terrabrasilis.dpi.inpe.br/queimadas/portal/" target="_blank" rel="noopener noreferrer">Programa Queimadas · INPE</a> e <a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA FIRMS</a>. Busca de cidades: Open-Meteo/GeoNames; CEP: ViaCEP.</p></details>
     <footer>Dados de consulta pública · Atualização solicitada a cada 15 minutos · Fonte e horário de coleta exibidos separadamente.</footer>
   </main>
 </body>
