@@ -5,14 +5,16 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from time import monotonic
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .fire_data import FireSummary, fetch_fire_summary
+from .fire_data import REGIONS, FireDetection, FireSummary, fetch_fire_summary
+from .public_lookup import SearchPlace, nearby_detections, search_brazilian_places
 from .recent_fire_data import RecentFireObservation, fetch_recent_nasa
 
 
@@ -29,10 +31,22 @@ RETRY_SECONDS = _positive_int("PUBLIC_RETRY_SECONDS", 60)
 MAX_POINTS = _positive_int("PUBLIC_MAX_POINTS_PER_SOURCE", 300)
 
 
-def _inpe_points() -> tuple[dict[str, object], ...]:
+@dataclass(frozen=True)
+class SourceData:
+    points: tuple[dict[str, object], ...]
+    latest_observation_at: datetime | None = None
+    detections: tuple[FireDetection, ...] = ()
+    reference_at: datetime | None = None
+    last_24h: int | None = None
+    last_7d: int | None = None
+    by_region_24h: dict[str, int] | None = None
+    by_region_7d: dict[str, int] | None = None
+
+
+def _inpe_points() -> SourceData:
     summary: FireSummary = fetch_fire_summary()
     cutoff = summary.updated_at - timedelta(hours=24)
-    return tuple({
+    points = tuple({
         "latitude": item.latitude,
         "longitude": item.longitude,
         "detectado_em_utc": item.recorded_at.astimezone(timezone.utc).isoformat(),
@@ -40,23 +54,41 @@ def _inpe_points() -> tuple[dict[str, object], ...]:
         "satelite": item.satellite or None,
     } for item in summary.detections
         if item.recorded_at >= cutoff and item.latitude is not None and item.longitude is not None)
+    by_region_24h = {region: 0 for region in REGIONS}
+    for item in summary.detections:
+        if item.recorded_at >= cutoff:
+            by_region_24h[item.region] += 1
+    return SourceData(
+        points, max((item.recorded_at for item in summary.detections
+                     if item.recorded_at >= cutoff), default=None),
+        tuple(item for item in summary.detections
+              if item.latitude is not None and item.longitude is not None),
+        summary.updated_at, summary.last_24h, summary.last_7d,
+        by_region_24h, summary.by_region,
+    )
 
 
-def _nasa_points() -> tuple[dict[str, object], ...]:
+def _nasa_points() -> SourceData:
     observations: tuple[RecentFireObservation, ...] = fetch_recent_nasa()
-    return tuple({
+    points = tuple({
         "latitude": item.latitude,
         "longitude": item.longitude,
         "detectado_em_utc": item.recorded_at.astimezone(timezone.utc).isoformat(),
         "fonte": "nasa_viirs",
         "satelite": item.satellite or None,
     } for item in observations)
+    return SourceData(points, max((item.recorded_at for item in observations), default=None))
+
+
+def _places(query: str) -> tuple[SearchPlace, ...]:
+    return search_brazilian_places(query)
 
 
 class SourceCache:
     """Uma atualização por fonte/processo, com resposta antiga enquanto atualiza."""
 
-    def __init__(self, name: str, scope: str, fetch: Callable[[], tuple[dict[str, object], ...]],
+    def __init__(self, name: str, scope: str,
+                 fetch: Callable[[], SourceData | tuple[dict[str, object], ...]],
                  refresh_seconds: int, retry_seconds: int) -> None:
         self.name = name
         self.scope = scope
@@ -64,6 +96,7 @@ class SourceCache:
         self.refresh_seconds = refresh_seconds
         self.retry_seconds = retry_seconds
         self.points: tuple[dict[str, object], ...] | None = None
+        self.data: SourceData | None = None
         self.collected_at: datetime | None = None
         self.failed = False
         self.next_attempt_at = 0.0
@@ -80,13 +113,14 @@ class SourceCache:
 
     async def _update(self) -> None:
         try:
-            points = await asyncio.to_thread(self.fetch)
+            result = await asyncio.to_thread(self.fetch)
         except Exception:
             # Não registrar a exceção: urllib pode conter uma URL com credenciais.
             self.failed = True
             self.next_attempt_at = monotonic() + self.retry_seconds
         else:
-            self.points = points
+            self.data = result if isinstance(result, SourceData) else SourceData(result)
+            self.points = self.data.points
             self.collected_at = datetime.now(timezone.utc)
             self.failed = False
             self.next_attempt_at = monotonic() + self.refresh_seconds
@@ -103,6 +137,8 @@ class SourceCache:
             "estado": status,
             "recorte": self.scope,
             "ultima_coleta_utc": self.collected_at.isoformat() if self.collected_at else None,
+            "ultima_deteccao_utc": (self.data.latest_observation_at.isoformat()
+                                     if self.data and self.data.latest_observation_at else None),
             "idade_segundos": round(age) if age is not None else None,
             "total_pontos": len(points),
             "limitado": len(points) > limit,
@@ -111,8 +147,8 @@ class SourceCache:
 
 
 class PublicFocosService:
-    def __init__(self, inpe_fetch: Callable[[], tuple[dict[str, object], ...]] = _inpe_points,
-                 nasa_fetch: Callable[[], tuple[dict[str, object], ...]] = _nasa_points,
+    def __init__(self, inpe_fetch: Callable[[], SourceData | tuple[dict[str, object], ...]] = _inpe_points,
+                 nasa_fetch: Callable[[], SourceData | tuple[dict[str, object], ...]] = _nasa_points,
                  refresh_seconds: int = REFRESH_SECONDS, retry_seconds: int = RETRY_SECONDS,
                  max_points: int = MAX_POINTS) -> None:
         self.sources = (
@@ -121,6 +157,8 @@ class PublicFocosService:
                         refresh_seconds, retry_seconds),
         )
         self.max_points = max_points
+        self.lookup_semaphore = asyncio.Semaphore(4)
+        self.places_semaphore = asyncio.Semaphore(4)
 
     async def response(self) -> tuple[int, dict[str, object]]:
         await asyncio.gather(*(source.get() for source in self.sources))
@@ -132,10 +170,18 @@ class PublicFocosService:
             sources[source.name] = metadata
             points.extend(sample)
         code = 200 if any(source.points is not None for source in self.sources) else 503
+        inpe_data = self.sources[0].data
+        summary = ({
+            "ultimas_24h": inpe_data.last_24h,
+            "ultimos_7d": inpe_data.last_7d,
+            "por_regiao_24h": inpe_data.by_region_24h,
+            "por_regiao_7d": inpe_data.by_region_7d,
+        } if inpe_data and inpe_data.last_7d is not None else None)
         return code, {
             "consultado_em_utc": now.isoformat(),
             "descricao": "Focos de calor detectados por satélite; não confirmam incêndio em campo.",
             "fontes": sources,
+            "resumo_inpe": summary,
             "pontos": points,
             "limitado": any(source.points is not None and len(source.points) > self.max_points
                             for source in self.sources),
@@ -160,3 +206,51 @@ def health() -> dict[str, str]:
 async def focos() -> JSONResponse:
     code, body = await app.state.focos_service.response()
     return JSONResponse(status_code=code, content=body)
+
+
+@app.get("/api/v1/locais")
+async def locais(q: str = Query(min_length=2, max_length=80)) -> dict[str, object]:
+    try:
+        async with app.state.focos_service.places_semaphore:
+            places = await asyncio.to_thread(_places, q.strip())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail="Busca de locais indisponível.") from exc
+    return {"locais": [{"nome": item.name, "latitude": item.latitude,
+                         "longitude": item.longitude} for item in places]}
+
+
+@app.get("/api/v1/proximos")
+async def proximos(latitude: float = Query(ge=-90, le=90),
+                   longitude: float = Query(ge=-180, le=180),
+                   raio_km: int = 25, periodo_h: int = 24) -> JSONResponse:
+    if raio_km not in (10, 25, 50) or periodo_h not in (24, 168):
+        raise HTTPException(status_code=422, detail="Distância ou período inválido.")
+    source = app.state.focos_service.sources[0]
+    await source.get()
+    snapshot = source.data
+    if snapshot is None or snapshot.reference_at is None:
+        raise HTTPException(status_code=503, detail="Consulta INPE indisponível.")
+    metadata, _ = source.serialize(datetime.now(timezone.utc), app.state.focos_service.max_points)
+    place = SearchPlace("Local consultado", latitude, longitude)
+    async with app.state.focos_service.lookup_semaphore:
+        matches = await asyncio.to_thread(nearby_detections, snapshot.detections, place,
+                                          raio_km, periodo_h, snapshot.reference_at)
+    return JSONResponse(content={
+        "total": len(matches), "raio_km": raio_km, "periodo_h": periodo_h,
+        "referencia_utc": snapshot.reference_at.isoformat(),
+        "estado": metadata["estado"],
+        "mais_proximo_km": round(matches[0].distance_km, 1) if matches else None,
+        "ultima_deteccao_utc": (max(item.detection.recorded_at for item in matches).isoformat()
+                                  if matches else None),
+        "limitado": len(matches) > 20,
+        "deteccoes": [{
+            "distancia_km": round(item.distance_km, 1),
+            "estado": item.detection.state,
+            "satelite": item.detection.satellite or None,
+            "detectado_em_utc": item.detection.recorded_at.isoformat(),
+            "latitude": item.detection.latitude,
+            "longitude": item.detection.longitude,
+        } for item in matches[:20]],
+    })

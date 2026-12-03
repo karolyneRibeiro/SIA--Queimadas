@@ -19,7 +19,7 @@ Inclua no push `web/`, `scripts/build_public_site.py`, `server/app/public_api.py
 | Health Check Path | `/health` |
 | Instâncias/workers | Uma instância, um worker Uvicorn |
 
-O endpoint `/health` não depende de fontes externas. Depois do deploy, teste `https://SUA-API.onrender.com/health` e guarde essa origem HTTPS para o site.
+O endpoint `/health` não depende de fontes externas. Depois do deploy, teste `https://SUA-API.onrender.com/health` e guarde essa origem HTTPS para o site. A API pública também oferece `/api/v1/focos` (com resumo INPE de 24 h e 7 dias), `/api/v1/locais?q=...` e `/api/v1/proximos?latitude=...&longitude=...&raio_km=25&periodo_h=24`. Todas as rotas são somente de consulta; a API não expõe aparelhos nem envio de alertas.
 
 Variáveis do **Web Service**:
 
@@ -78,6 +78,10 @@ Abra `http://127.0.0.1:8080/`, `http://127.0.0.1:8000/health` e `http://127.0.0.
 ## 5. Limites conhecidos
 
 O cache de cada fonte fica em memória por processo. No plano gratuito, o Web Service pode dormir e reiniciar, perdendo o cache; a primeira consulta após isso aguarda nova coleta. Uma fonte pode ficar indisponível enquanto a outra continua atendendo. `503` significa que nenhuma fonte possui coleta válida. Uma coleta válida com zero pontos responde `200`.
+
+A busca de proximidade usa o catálogo INPE completo dos últimos sete dias mantido no cache do processo, não a amostra de marcadores do mapa. Isso aumenta o uso de memória frente à versão inicial; acompanhe a memória da instância e a latência das buscas no Render após o deploy. O cálculo e a busca de locais têm concorrência limitada a quatro tarefas por instância.
+
+Termos de busca por cidade ou CEP não são guardados pelo cache da aplicação, mas a URL GET pode aparecer nos logs de acesso do servidor e é enviada aos serviços externos de localização. Se o acesso público crescer, revise a retenção desses logs e os limites de uso dos provedores.
 
 Os pontos do INPE são do Brasil nas últimas 24 horas. Os da NASA VIIRS são do produto América do Sul nas últimas 24 horas; **não** some as duas contagens como número de incêndios. A resposta pode limitar os marcadores enviados; consulte `limitado`, `total_pontos`, `idade_segundos`, `estado` e `ultima_coleta_utc` por fonte.
 

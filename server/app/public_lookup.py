@@ -3,16 +3,29 @@
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from math import atan2, cos, radians, sin, sqrt
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from app.fire_data import FireDetection
+from app.fire_data import STATE_NAMES, FireDetection
 
 
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
+CEP_URL = "https://viacep.com.br/ws/{cep}/json/"
+
+
+def _normalized_name(name: str) -> str:
+    return "".join(char for char in unicodedata.normalize("NFKD", name.upper())
+                   if not unicodedata.combining(char))
+
+
+def _state_code(name: str) -> str:
+    normalized = _normalized_name(name)
+    return STATE_NAMES.get(normalized, normalized)
 
 
 @dataclass(frozen=True)
@@ -33,6 +46,27 @@ def search_brazilian_places(query: str) -> tuple[SearchPlace, ...]:
     query = query.strip()
     if len(query) < 2:
         raise ValueError("Digite uma cidade ou CEP com pelo menos 2 caracteres.")
+    if re.fullmatch(r"[0-9-]+", query):
+        if not re.fullmatch(r"[0-9]{5}-?[0-9]{3}", query):
+            raise ValueError("Digite um CEP com 8 dígitos.")
+        cep = query.replace("-", "")
+        with urlopen(CEP_URL.format(cep=cep), timeout=10) as response:
+            address = json.load(response)
+        if not isinstance(address, dict):
+            raise ValueError("Resposta de CEP inválida.")
+        if address.get("erro"):
+            return ()
+        city, state = address.get("localidade"), address.get("uf")
+        if not isinstance(city, str) or not isinstance(state, str) or not city or not state:
+            raise ValueError("CEP sem cidade ou estado.")
+        places = search_brazilian_places(f"{city}, {state}")
+        city_place = next((place for place in places
+                           if _normalized_name(place.name.split(",", 1)[0]) == _normalized_name(city)
+                           and _state_code(place.name.rsplit(", ", 1)[-1]) == state.upper()), None)
+        if city_place is None:
+            return ()
+        return (SearchPlace(f"{city}, {state} · centro da cidade (CEP {query})",
+                            city_place.latitude, city_place.longitude),)
     url = GEOCODING_URL + "?" + urlencode({
         "name": query, "count": 5, "language": "pt", "countryCode": "BR",
     })

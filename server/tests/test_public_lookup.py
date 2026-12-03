@@ -21,6 +21,27 @@ class PublicLookupTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pelo menos 2"):
             search_brazilian_places("A")
 
+    def test_cep_uses_city_center_and_labels_approximation(self):
+        def response(url, timeout):
+            if "viacep.com.br" in url:
+                return io.BytesIO(b'{"localidade":"Sao Paulo","uf":"SP"}')
+            return io.BytesIO('{"results":[{"name":"São Paulo","admin1":"Rio Grande do Norte",'
+                              '"country_code":"BR","latitude":-5.8,"longitude":-37.4},'
+                              '{"name":"São Paulo","admin1":"São Paulo",'
+                              '"country_code":"BR","latitude":-23.55,"longitude":-46.63}]}'.encode())
+
+        with patch("app.public_lookup.urlopen", side_effect=response) as request:
+            places = search_brazilian_places("01001-000")
+        self.assertEqual(places, (SearchPlace(
+            "Sao Paulo, SP · centro da cidade (CEP 01001-000)", -23.55, -46.63),))
+        self.assertIn("/01001000/json/", request.call_args_list[0].args[0])
+        with self.assertRaisesRegex(ValueError, "8 dígitos"):
+            search_brazilian_places("1234")
+
+    def test_unknown_cep_has_no_results(self):
+        with patch("app.public_lookup.urlopen", return_value=io.BytesIO(b'{"erro":true}')):
+            self.assertEqual(search_brazilian_places("99999-999"), ())
+
     def test_nearby_uses_all_detections_and_filters_distance_and_time(self):
         now = datetime(2026, 11, 25, 12, tzinfo=timezone.utc)
         place = SearchPlace("Centro", -15.8, -47.9)
