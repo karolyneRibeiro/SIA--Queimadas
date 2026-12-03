@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#140f0e">
+  <title>SIA-Queimadas | Focos de calor</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="./app.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script defer src="./config.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <main class="shell">
+    <header class="topbar card">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">◈</span><div><strong>SIA-QUEIMADAS</strong><small>Monitoramento público</small></div></div>
+      <span class="top-label">Consulta de satélites · Brasil e América do Sul</span>
+    </header>
+
+    <section class="hero card" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">MONITORAMENTO AMBIENTAL</p>
+        <h1 id="title">Focos de calor detectados por satélite</h1>
+        <p class="intro">Acompanhe observações recentes do INPE e da NASA FIRMS. Uma detecção por satélite não confirma um incêndio em campo.</p>
+      </div>
+      <button id="refresh" type="button">Atualizar dados</button>
+    </section>
+
+    <section class="summary" aria-label="Resumo das fontes">
+      <article class="card source"><div class="source-title"><span class="dot inpe"></span><h2>INPE</h2></div><strong id="inpe-count">—</strong><p id="inpe-status">Aguardando dados…</p><small id="inpe-time">Brasil · últimas 24 horas</small></article>
+      <article class="card source"><div class="source-title"><span class="dot nasa"></span><h2>NASA VIIRS</h2></div><strong id="nasa-count">—</strong><p id="nasa-status">Aguardando dados…</p><small id="nasa-time">América do Sul · últimas 24 horas</small></article>
+      <article class="card source info"><h2>Estado da consulta</h2><strong id="overall-status">Carregando</strong><p id="overall-detail" role="status" aria-live="polite">Buscando a primeira atualização. Isso pode levar alguns segundos.</p><small id="last-check">Ainda não consultado</small></article>
+    </section>
+
+    <section class="map-card card" aria-labelledby="map-title">
+      <div class="map-head"><div><p class="eyebrow">MAPA DE OBSERVAÇÕES</p><h2 id="map-title">Distribuição dos focos</h2></div><div class="map-tools"><label for="source-filter">Fonte</label><select id="source-filter"><option value="all">Todas</option><option value="inpe">INPE</option><option value="nasa_viirs">NASA VIIRS</option></select></div></div>
+      <div id="map" role="img" aria-label="Mapa com focos de calor detectados por satélite"></div>
+      <div class="map-footer"><span><i class="dot inpe"></i> INPE</span><span><i class="dot nasa"></i> NASA VIIRS</span><span id="map-note">Os marcadores são amostras; consulte os totais por fonte acima.</span></div>
+    </section>
+    <footer>Dados de consulta pública · Atualização solicitada a cada 15 minutos · Fonte e horário de coleta exibidos separadamente.</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,83 @@
+# Publicação do site público e da API no Render
+
+O site estático em `web/` consulta a API pública de leitura em `server/app/public_api.py`. O painel Flet, o APK e a API operacional permanecem separados. Use a branch atual `main`; não é necessário criar outra branch.
+
+## 1. Antes de conectar o repositório
+
+Inclua no push `web/`, `scripts/build_public_site.py`, `server/app/public_api.py`, `server/requirements-public.txt` e `server/assets/wildfire-web.png`. A imagem de fundo não é gerada automaticamente. Não envie `.env`, `server/serviceAccountKey.json` nem bancos SQLite locais.
+
+## 2. Web Service da API (crie primeiro)
+
+| Campo do painel Render | Valor |
+| --- | --- |
+| Tipo | Web Service |
+| Branch | `main` |
+| Language | Python 3 |
+| Root Directory | `server` |
+| Build Command | `pip install -r requirements-public.txt` |
+| Start Command | `python -m uvicorn app.public_api:app --host 0.0.0.0 --port $PORT` |
+| Health Check Path | `/health` |
+| Instâncias/workers | Uma instância, um worker Uvicorn |
+
+O endpoint `/health` não depende de fontes externas. Depois do deploy, teste `https://SUA-API.onrender.com/health` e guarde essa origem HTTPS para o site.
+
+Variáveis do **Web Service**:
+
+| Variável | Uso |
+| --- | --- |
+| `PUBLIC_SITE_ORIGINS` | Obrigatória para o navegador: origem HTTPS exata do Static Site, sem barra final. Aceita várias origens separadas por vírgula. Configure assim que souber a URL do site e refaça o deploy da API. |
+| `PUBLIC_REFRESH_SECONDS` | Opcional; padrão `900` (15 minutos). |
+| `PUBLIC_RETRY_SECONDS` | Opcional; padrão `60` após falha. |
+| `PUBLIC_MAX_POINTS_PER_SOURCE` | Opcional; padrão `300` marcadores por fonte na resposta. Os totais continuam completos. |
+
+**Não configure `MAP_KEY`:** esta implementação usa os arquivos CSV públicos de INPE e NASA VIIRS já utilizados pelo projeto, sem chave FIRMS. Nenhuma variável de Firebase é necessária para esta API.
+
+## 3. Static Site (crie após obter a URL da API)
+
+| Campo do painel Render | Valor |
+| --- | --- |
+| Tipo | Static Site |
+| Branch | `main` |
+| Root Directory | Deixar em branco (raiz do repositório) |
+| Build Command | `python scripts/build_public_site.py` |
+| Publish Directory | `web-dist` |
+
+Variável de **build do Static Site**:
+
+| Variável | Uso |
+| --- | --- |
+| `PUBLIC_API_BASE_URL` | Obrigatória: origem HTTPS da API, por exemplo `https://SUA-API.onrender.com`, sem caminho e sem barra final. É pública e vai para `config.js`; nunca coloque segredos aqui. |
+
+Depois de criar o Static Site, copie sua origem HTTPS, ajuste `PUBLIC_SITE_ORIGINS` no Web Service e refaça o deploy da API. Abra o site em aba anônima e confirme que `/api/v1/focos` retorna JSON e que o mapa exibe INPE e NASA.
+
+## 4. Teste local (PowerShell, dois terminais)
+
+Na raiz do projeto, instale as dependências da API no ambiente virtual já existente e gere o site:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r server\requirements-public.txt
+$env:PUBLIC_API_BASE_URL = 'http://127.0.0.1:8000'
+.\.venv\Scripts\python.exe scripts\build_public_site.py
+```
+
+Terminal 1, a partir da raiz:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.public_api:app --app-dir server --host 127.0.0.1 --port 8000
+```
+
+Terminal 2, também na raiz:
+
+```powershell
+.\.venv\Scripts\python.exe -m http.server 8080 --bind 127.0.0.1 --directory web-dist
+```
+
+Abra `http://127.0.0.1:8080/`, `http://127.0.0.1:8000/health` e `http://127.0.0.1:8000/api/v1/focos`. As origens locais `127.0.0.1:8080` e `localhost:8080` já são permitidas pelo CORS.
+
+## 5. Limites conhecidos
+
+O cache de cada fonte fica em memória por processo. No plano gratuito, o Web Service pode dormir e reiniciar, perdendo o cache; a primeira consulta após isso aguarda nova coleta. Uma fonte pode ficar indisponível enquanto a outra continua atendendo. `503` significa que nenhuma fonte possui coleta válida. Uma coleta válida com zero pontos responde `200`.
+
+Os pontos do INPE são do Brasil nas últimas 24 horas. Os da NASA VIIRS são do produto América do Sul nas últimas 24 horas; **não** some as duas contagens como número de incêndios. A resposta pode limitar os marcadores enviados; consulte `limitado`, `total_pontos`, `idade_segundos`, `estado` e `ultima_coleta_utc` por fonte.
+
+Os testes locais de 40 consultas verificam a ausência de coletas duplicadas, mas não garantem que o plano Free suporte 40 navegadores reais. Depois do deploy, meça latência e memória com 20–40 sessões antes da apresentação.
