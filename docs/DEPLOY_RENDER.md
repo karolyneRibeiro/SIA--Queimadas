@@ -39,7 +39,7 @@ Variáveis do **Web Service**:
 | Tipo | Static Site |
 | Branch | `main` |
 | Root Directory | Deixar em branco (raiz do repositório) |
-| Build Command | `python scripts/build_public_site.py` |
+| Build Command | `python3 scripts/build_public_site.py` |
 | Publish Directory | `web-dist` |
 
 Variável de **build do Static Site**:
@@ -47,6 +47,7 @@ Variável de **build do Static Site**:
 | Variável | Uso |
 | --- | --- |
 | `PUBLIC_API_BASE_URL` | Obrigatória: origem HTTPS da API, por exemplo `https://SUA-API.onrender.com`, sem caminho e sem barra final. É pública e vai para `config.js`; nunca coloque segredos aqui. |
+| `SKIP_INSTALL_DEPS` | Recomendado: `true`. O site estático usa apenas a biblioteca padrão do Python no build e não precisa instalar as dependências da raiz. |
 
 Depois de criar o Static Site, copie sua origem HTTPS, ajuste `PUBLIC_SITE_ORIGINS` no Web Service e refaça o deploy da API. Abra o site em aba anônima e confirme que `/api/v1/focos` retorna JSON e que o mapa exibe INPE e NASA.
 
