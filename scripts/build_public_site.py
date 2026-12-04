@@ -25,7 +25,7 @@ def main() -> None:
     if not image.is_file():
         raise SystemExit("Imagem pública ausente: server/assets/wildfire-web.png")
     OUTPUT.mkdir(exist_ok=True)
-    for name in ("index.html", "app.css", "app.js"):
+    for name in ("index.html", "app.css", "app.js", "demo.js"):
         shutil.copyfile(SOURCE / name, OUTPUT / name)
     shutil.copyfile(image, OUTPUT / "wildfire-web.png")
     (OUTPUT / "config.js").write_text(

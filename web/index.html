@@ -10,6 +10,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
   <script defer src="./config.js"></script>
   <script defer src="./app.js"></script>
+  <script defer src="./demo.js"></script>
 </head>
 <body>
   <div class="backdrop" aria-hidden="true"></div>
@@ -17,6 +18,7 @@
     <header class="topbar card">
       <div class="brand"><span class="brand-mark" aria-hidden="true">◈</span><div><strong>SIA-QUEIMADAS</strong><small>Monitoramento público</small></div></div>
       <span class="top-label">Consulta de satélites · Brasil e América do Sul</span>
+      <button id="demo-start" class="demo-start" type="button">▶ Demonstração</button>
     </header>
 
     <section class="hero card" aria-labelledby="title">
@@ -59,5 +61,16 @@
     <details class="method card"><summary>Como interpretar estes dados</summary><p>Os números são detecções de satélite, não quantidade de incêndios nem medida de área queimada. INPE cobre o Brasil; NASA VIIRS, a América do Sul. As fontes podem registrar o mesmo evento e não devem ser somadas. “Coleta recente” indica quando a API obteve os dados; a última detecção pode ser anterior. O mapa exibe apenas uma amostra, enquanto os totais e a busca usam o catálogo completo da fonte indicada.</p><p>Fontes: <a href="https://terrabrasilis.dpi.inpe.br/queimadas/portal/" target="_blank" rel="noopener noreferrer">Programa Queimadas · INPE</a> e <a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA FIRMS</a>. Busca de cidades: Open-Meteo/GeoNames; CEP: ViaCEP.</p></details>
     <footer>Dados de consulta pública · Atualização solicitada a cada 15 minutos · Fonte e horário de coleta exibidos separadamente.</footer>
   </main>
+  <aside id="demo-guide" class="demo-guide" aria-labelledby="demo-title" hidden>
+    <p id="demo-progress" class="eyebrow"></p>
+    <h2 id="demo-title"></h2>
+    <p id="demo-description"></p>
+    <p class="demo-disclaimer">Visita guiada: os dados e controles exibidos continuam sendo os do site público.</p>
+    <div class="demo-actions">
+      <button id="demo-back" type="button">Voltar</button>
+      <button id="demo-next" type="button">Próximo</button>
+      <button id="demo-close" type="button">Sair</button>
+    </div>
+  </aside>
 </body>
 </html>
